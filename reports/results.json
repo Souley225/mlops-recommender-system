@@ -1,0 +1,17 @@
+{
+  "people": 262764,
+  "movies": 10161,
+  "likes": 54050543,
+  "test_people": 10000,
+  "known_movies": 5,
+  "popular": {
+    "precision": 0.395,
+    "at_least_one": 0.9054,
+    "movies_shown": 13
+  },
+  "model": {
+    "precision": 0.4681,
+    "at_least_one": 0.9671,
+    "movies_shown": 3940
+  }
+}

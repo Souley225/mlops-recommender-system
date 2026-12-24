@@ -2,7 +2,7 @@
 
 Donnez quelques films que vous aimez, l'application en propose d'autres et explique chaque conseil. Elle connaît 10 161 films, de 1911 à 2026.
 
-**[Tester la démo](https://huggingface.co/spaces/sallsou/mlops-recommender-system)** (le premier chargement peut prendre une minute si le Space est en veille) · [API](https://mlops-recommender-system-1.onrender.com/docs)
+**[Tester la démo](https://huggingface.co/spaces/sallsou/mlops-recommender-system)** (le premier chargement peut prendre une minute si le Space est en veille)
 
 | Page | Contenu |
 | --- | --- |

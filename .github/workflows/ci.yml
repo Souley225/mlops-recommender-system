@@ -33,7 +33,7 @@ jobs:
         run: |
           mkdir space
           cp -r app.py requirements.txt .streamlit src models reports space/
-          cp Dockerfile.ui space/Dockerfile
+          cp Dockerfile space/
           {
             printf '%s\n' '---' 'title: Quel film ce soir' 'emoji: 🎬' 'colorFrom: yellow' \
               'colorTo: red' 'sdk: docker' 'app_port: 8501' 'pinned: true' '---' ''

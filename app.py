@@ -1,8 +1,10 @@
 """Interface Streamlit : streamlit run app.py"""
 
+import base64
 import html
 import json
 import unicodedata
+from pathlib import Path
 from typing import Any
 
 import numpy as np
@@ -101,10 +103,16 @@ h2 {{font-size:2rem!important; font-weight:700!important; padding-top:2.2rem!imp
 .steps dt {{font-weight:700}}
 @media (max-width:760px) {{.steps {{grid-template-columns:1fr}}
   .steps dt {{padding-bottom:0}} .steps dd {{border:0; padding-top:.2rem}}}}
-.foot {{border-top:1px solid {RULE}; margin-top:4rem; padding-top:1rem; color:{MUTED};
-  font-size:.86rem; display:flex; flex-wrap:wrap; gap:.4rem 1.4rem}}
-.foot a {{color:{MUTED}}}
-.foot a:hover {{color:{AMBER}}}
+.st-key-profile {{position:fixed; top:.6rem; right:3.6rem; width:auto; z-index:999991}}
+.st-key-profile button {{width:2.5rem; height:2.5rem; min-height:0; padding:0; border-radius:50%;
+  background:{AMBER}!important; color:#15110F!important; border:0}}
+.st-key-profile button p {{font-weight:700; font-size:.9rem}}
+.st-key-profile button > div > div + div {{display:none}}
+.profile a {{display:flex; align-items:center; gap:.7rem; padding:.55rem 0; color:{INK};
+  text-decoration:none}}
+.profile a:hover {{color:{AMBER}}}
+.profile a i {{width:1.25rem; height:1.25rem; background:currentColor}}
+.profile span {{display:block; color:{MUTED}; font-size:.86rem; margin-bottom:.5rem}}
 </style>"""
 
 
@@ -707,12 +715,21 @@ def project_page() -> None:
     )
 
 
-def footer() -> None:
-    st.html(
-        f'<div class="foot"><span>Un projet de {AUTHOR}</span>'
-        f'<a href="{LINKEDIN}" target="_blank" rel="noopener">LinkedIn</a>'
-        f'<a href="{CODE}" target="_blank" rel="noopener">Code sur GitHub</a></div>'
-    )
+def profile_menu() -> None:
+    """Rond en haut à droite de chaque page. Il ouvre les liens de l'auteur."""
+    links = ""
+    for name, link, icon in (
+        ("LinkedIn", LINKEDIN, "linkedin"),
+        ("Code sur GitHub", CODE, "github"),
+    ):
+        image = base64.b64encode(Path(f"assets/{icon}.svg").read_bytes()).decode()
+        links += (
+            f'<a href="{link}" target="_blank" rel="noopener"><i style="mask:'
+            f'url(data:image/svg+xml;base64,{image}) center/contain no-repeat"></i>{name}</a>'
+        )
+    initials = "".join(word[0] for word in AUTHOR.split())
+    with st.container(key="profile"), st.popover(initials):
+        st.html(f'<div class="profile"><b>{AUTHOR}</b><span>Auteur du projet</span>{links}</div>')
 
 
 DISCOVER = st.Page(discover_page, title="Découvrir", url_path="decouvrir")
@@ -755,8 +772,8 @@ def main() -> None:
     prepare()
     page = st.navigation(PAGES, position="top")
     remember()
+    profile_menu()
     page.run()
-    footer()
 
 
 main()

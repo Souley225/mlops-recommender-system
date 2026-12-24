@@ -9,6 +9,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY app.py ./
 COPY .streamlit ./.streamlit
 COPY src ./src
+COPY assets ./assets
 COPY models ./models
 COPY reports ./reports
 

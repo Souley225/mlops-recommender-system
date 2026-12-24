@@ -28,7 +28,7 @@ runpy.run_path("app.py")["{name}"]()
 
 @pytest.mark.parametrize(
     "name",
-    ["discover_page", "couple_page", "catalogue_page", "reliability_page"],
+    ["discover_page", "couple_page", "catalogue_page", "project_page"],
 )
 def test_page_renders(name):
     page = open_page(name)

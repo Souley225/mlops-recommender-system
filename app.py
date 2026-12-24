@@ -61,6 +61,10 @@ LENGTHS = {"Peu importe": 10_000, "1 h 30": 90, "2 h": 120, "2 h 30": 150}
 # Réglages gardés d'une page à l'autre.
 KEPT = ("start", "count", "liked", "partner", "genres", "length", "years", "country", "rare")
 
+AUTHOR = "Souleymane Sall"
+CODE = "https://github.com/Souley225/mlops-recommender-system"
+LINKEDIN = "https://www.linkedin.com/in/souleymanes-sall"
+
 STYLE = f"""<style>
 .block-container {{max-width:1120px; padding-top:5rem}}
 h1 {{font-size:clamp(2.8rem,7vw,5rem)!important; font-weight:900!important;
@@ -92,6 +96,15 @@ h2 {{font-size:2rem!important; font-weight:700!important; padding-top:2.2rem!imp
   padding-top:1rem}}
 .facts b {{display:block; font:900 2.5rem/1 'Big Shoulders Display',sans-serif; color:{AMBER}}}
 .facts span {{color:{MUTED}; display:block; max-width:15rem}}
+.steps {{display:grid; grid-template-columns:12rem 1fr; margin:0; max-width:52rem}}
+.steps dt, .steps dd {{margin:0; padding:.8rem 0; border-top:1px solid {RULE}}}
+.steps dt {{font-weight:700}}
+@media (max-width:760px) {{.steps {{grid-template-columns:1fr}}
+  .steps dt {{padding-bottom:0}} .steps dd {{border:0; padding-top:.2rem}}}}
+.foot {{border-top:1px solid {RULE}; margin-top:4rem; padding-top:1rem; color:{MUTED};
+  font-size:.86rem; display:flex; flex-wrap:wrap; gap:.4rem 1.4rem}}
+.foot a {{color:{MUTED}}}
+.foot a:hover {{color:{AMBER}}}
 </style>"""
 
 
@@ -613,37 +626,92 @@ def catalogue_page() -> None:
         st.caption("Les 300 plus aimés sont affichés.")
 
 
-def reliability_page() -> None:
+def project_page() -> None:
     results = load_results()
     model, popular = results["model"], results["popular"]
-    st.title(f"{10 * model['precision']:.1f} conseils sur 10 tombent juste".replace(".", ","))
+    st.title("Le projet")
     st.write(
-        f"Le modèle a appris sur {number(results['people'])} personnes. Pour le tester, on prend "
-        f"{number(results['test_people'])} personnes qu'il n'a jamais vues. On lui donne "
-        f"{results['known_movies']} films qu'elles aiment, et on compte combien des 10 films "
-        "conseillés font partie des autres films qu'elles aiment."
+        "Un système de recommandation, de la préparation des données à la mise en ligne. "
+        f"Projet de data science et de machine learning réalisé par {AUTHOR}."
+    )
+    with st.container(horizontal=True):
+        st.link_button("Code sur GitHub", CODE)
+        st.link_button("LinkedIn", LINKEDIN)
+    facts(
+        (number(results["likes"]), "notes de 4 étoiles ou plus"),
+        (number(results["people"]), "personnes"),
+        (number(results["movies"]), "films"),
+    )
+
+    right_ones = f"{10 * model['precision']:.1f}".replace(".", ",")
+    st.header(f"{right_ones} conseils sur 10 tombent juste")
+    st.write(
+        f"Le test porte sur {number(results['test_people'])} personnes absentes de "
+        f"l'entraînement. Le modèle reçoit {results['known_movies']} films qu'elles aiment, et on "
+        "compte combien des 10 films conseillés font partie des autres films qu'elles aiment "
+        "(précision à 10). La référence propose à tout le monde les films les plus aimés."
     )
     names = ["Ce modèle", "Les films les plus aimés"]
     left, right = st.columns(2, gap="large")
     with left:
-        st.header("Conseils justes")
+        st.subheader("Conseils justes")
         values = pd.Series([model["precision"], popular["precision"]], index=names)
         bars(values, [percent(value) for value in values], [AMBER, DIM], 130)
     with right:
-        st.header("Films différents conseillés")
+        st.subheader("Films différents conseillés")
         values = pd.Series([model["movies_shown"], popular["movies_shown"]], index=names)
         bars(values, [number(value) for value in values], [AMBER, DIM], 130)
     st.write(
-        f"Proposer les mêmes {popular['movies_shown']} films à tout le monde marche déjà bien. "
-        "Le modèle fait mieux, et il fait découvrir beaucoup plus de films. Un bon conseil que la "
-        "personne n'a pas encore vu compte ici comme une erreur."
+        "Un bon conseil que la personne n'a pas encore vu compte ici comme une erreur. "
+        "Les notes viennent d'un public passionné de cinéma, dont les goûts ne sont pas ceux "
+        "de tout le monde."
     )
-    st.header("D'où viennent les données")
+
+    st.header("Le modèle")
+    st.markdown(
+        "C'est du filtrage collaboratif : le modèle ne regarde ni le genre ni le résumé, "
+        "seulement les films aimés par les mêmes personnes. L'algorithme est "
+        "[EASE](https://arxiv.org/abs/1905.03375), une régression linéaire régularisée qui se "
+        "calcule en une seule fois, sans réseau de neurones ni carte graphique. "
+        "Il s'entraîne en cachant une grande partie des films de chacun, car un visiteur n'en "
+        "donne que quelques-uns. Le score d'un film est une somme de liens, ce qui permet "
+        "d'expliquer chaque conseil."
+    )
+
+    st.header("De l'entraînement à la mise en ligne")
+    steps = {
+        "Données": "Les versions des jeux Kaggle sont fixées dans le code. "
+        "Une commande télécharge et prépare tout.",
+        "Entraînement": "Une commande entraîne le modèle, le teste et enregistre les résultats "
+        "affichés sur cette page.",
+        "Contrôles": "À chaque modification, GitHub Actions vérifie le style, les types et "
+        "lance les tests.",
+        "Mise en ligne": "Si tout passe, l'application est envoyée sur Hugging Face, "
+        "où elle tourne dans Docker.",
+        "API": "Le modèle répond aussi à d'autres programmes par une API FastAPI, "
+        "à lancer depuis le dépôt.",
+    }
+    rows = "".join(f"<dt>{name}</dt><dd>{text}</dd>" for name, text in steps.items())
+    st.html(f'<dl class="steps">{rows}</dl>')
+    st.caption(
+        "Python, pandas, PyArrow, NumPy, SciPy, Streamlit, Plotly, FastAPI, pytest, ruff, mypy, "
+        "Docker, GitHub Actions"
+    )
+
+    st.header("Les sources")
     st.markdown(
         "Notes : [Letterboxd Ratings](https://www.kaggle.com/datasets/titouann/"
         "letterboxd-140m-movies-ratings-2026), 2026, CC BY-NC 4.0, usage non commercial. "
         "Titres français : Wikidata. Affiches : TMDB. Ce site n'est ni approuvé ni certifié "
         "par TMDB ou Letterboxd."
+    )
+
+
+def footer() -> None:
+    st.html(
+        f'<div class="foot"><span>Un projet de {AUTHOR}</span>'
+        f'<a href="{LINKEDIN}" target="_blank" rel="noopener">LinkedIn</a>'
+        f'<a href="{CODE}" target="_blank" rel="noopener">Code sur GitHub</a></div>'
     )
 
 
@@ -653,7 +721,7 @@ PAGES = [
     DISCOVER,
     st.Page(couple_page, title="Pour deux", url_path="deux"),
     st.Page(catalogue_page, title="Le catalogue", url_path="catalogue"),
-    st.Page(reliability_page, title="Fiabilité", url_path="fiabilite"),
+    st.Page(project_page, title="Le projet", url_path="projet"),
 ]
 
 
@@ -688,6 +756,7 @@ def main() -> None:
     page = st.navigation(PAGES, position="top")
     remember()
     page.run()
+    footer()
 
 
 main()

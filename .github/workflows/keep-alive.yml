@@ -1,24 +1,14 @@
-# Workflow pour garder les services Render actifs
-# Ping l'API toutes les 10 minutes pour eviter la mise en veille
-
-name: Keep Alive
+# Les services gratuits de Render s'endorment après 15 minutes sans visite.
+name: Keep alive
 
 on:
   schedule:
-    # Toutes les 14 minutes
-    - cron: '*/12 * * * *'
-  workflow_dispatch:  # Permet de lancer manuellement
+    - cron: "*/12 * * * *"
+  workflow_dispatch:
 
 jobs:
-  keep-alive:
+  ping:
     runs-on: ubuntu-latest
     steps:
-      - name: Ping API Health
-        run: |
-          echo "Pinging API..."
-          curl -v https://mlops-recommender-system-1.onrender.com/health
-      
-      - name: Ping UI
-        run: |
-          echo "Pinging UI..."
-          curl -v https://mlops-recommender-ui.onrender.com
+      - run: curl -sS -o /dev/null -w '%{http_code}\n' https://mlops-recommender-system-1.onrender.com/health
+      - run: curl -sS -o /dev/null -w '%{http_code}\n' https://mlops-recommender-ui.onrender.com

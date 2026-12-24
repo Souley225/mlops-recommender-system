@@ -1,0 +1,14 @@
+[theme]
+base = "dark"
+primaryColor = "#F2B33D"
+backgroundColor = "#15110F"
+secondaryBackgroundColor = "#251E1A"
+linkColor = "#F2B33D"
+textColor = "#F5EDE0"
+borderColor = "#43372F"
+baseRadius = "small"
+font = "Figtree:https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;700&display=swap"
+headingFont = "Big Shoulders Display:https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&display=swap"
+
+[client]
+toolbarMode = "viewer"

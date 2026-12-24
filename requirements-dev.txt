@@ -1,0 +1,7 @@
+# Préparation des données, entraînement et tests
+-r requirements.txt
+httpx>=0.28
+kagglehub>=1.0
+mypy>=1.19
+pytest>=9.0
+ruff>=0.14

@@ -11,4 +11,4 @@ font = "Figtree:https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;70
 headingFont = "Big Shoulders Display:https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&display=swap"
 
 [client]
-toolbarMode = "viewer"
+toolbarMode = "minimal"

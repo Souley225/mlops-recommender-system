@@ -32,7 +32,7 @@ jobs:
       - name: Prepare the Space files
         run: |
           mkdir space
-          cp -r app.py requirements.txt .streamlit src models reports space/
+          cp -r app.py requirements.txt assets .streamlit src models reports space/
           cp Dockerfile space/
           {
             printf '%s\n' '---' 'title: Quel film ce soir' 'emoji: 🎬' 'colorFrom: yellow' \

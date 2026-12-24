@@ -20,3 +20,28 @@ jobs:
       - run: ruff format --check .
       - run: mypy src app.py
       - run: pytest
+
+  deploy:
+    needs: test
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      # Le Space lit sa configuration dans l'en-tête du README : on l'ajoute ici
+      # pour ne pas l'afficher sur GitHub.
+      - name: Prepare the Space files
+        run: |
+          mkdir space
+          cp -r app.py requirements.txt .streamlit src models reports space/
+          cp Dockerfile.ui space/Dockerfile
+          {
+            printf '%s\n' '---' 'title: Quel film ce soir' 'emoji: 🎬' 'colorFrom: yellow' \
+              'colorTo: red' 'sdk: docker' 'app_port: 8501' 'pinned: true' '---' ''
+            cat README.md
+          } > space/README.md
+      - name: Upload to Hugging Face
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          pip install -q huggingface_hub
+          hf upload sallsou/mlops-recommender-system space . --repo-type space --delete "*"

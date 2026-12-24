@@ -2,6 +2,7 @@
 
 import html
 import json
+import unicodedata
 from typing import Any
 
 import numpy as np
@@ -14,7 +15,6 @@ from src.model import RESULTS, Recommender
 INK, MUTED, RULE = "#F5EDE0", "#B5A797", "#43372F"
 AMBER, DIM = "#F2B33D", "#6B5B4F"
 POSTERS = "https://image.tmdb.org/t/p/w342"
-CARD_WIDTH = 158
 GRID = 10
 POPULAR = 1000  # films écartés par « moins connus »
 GENRES = {
@@ -59,7 +59,7 @@ COUNTRIES = {
 }
 LENGTHS = {"Peu importe": 10_000, "1 h 30": 90, "2 h": 120, "2 h 30": 150}
 # Réglages gardés d'une page à l'autre.
-KEPT = ("liked", "partner", "genres", "length", "years", "country", "rare")
+KEPT = ("start", "count", "liked", "partner", "genres", "length", "years", "country", "rare")
 
 STYLE = f"""<style>
 .block-container {{max-width:1120px; padding-top:5rem}}
@@ -70,6 +70,14 @@ h2 {{font-size:2rem!important; font-weight:700!important; padding-top:2.2rem!imp
 .film a {{color:{INK}; text-decoration:none}}
 .film a:hover {{color:{AMBER}}}
 .film span {{color:{MUTED}; font-size:.86rem; line-height:1.3; display:block; margin-top:.2rem}}
+.st-key-cards {{display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:1.8rem 1rem;
+  align-items:stretch}}
+.st-key-cards img {{aspect-ratio:2/3; object-fit:cover}}
+.st-key-cards > * {{width:100%!important; min-width:0}}
+.st-key-cards > * > [data-testid=stVerticalBlock] {{height:100%}}
+.st-key-cards [data-testid=stElementContainer]:has(.film) {{flex-grow:1}}
+[data-testid=stBaseButton-primary] {{color:#15110F}}
+@media (max-width:760px) {{.st-key-cards {{grid-template-columns:repeat(2,minmax(0,1fr))}}}}
 .noposter {{aspect-ratio:2/3; background:#251E1A; display:grid; place-items:center;
   padding:.6rem; text-align:center; color:{MUTED}}}
 .st-key-first {{background:linear-gradient(100deg,#2B221D 30%,#15110F); padding:1.3rem;
@@ -127,6 +135,21 @@ def load_labels() -> list[str]:
     ]
 
 
+def without_accents(text: str) -> str:
+    return "".join(c for c in unicodedata.normalize("NFD", text) if not unicodedata.combining(c))
+
+
+@st.cache_resource
+def load_search_labels() -> list[str]:
+    """La recherche de Streamlit distingue « e » et « é ». On ajoute donc le titre sans accents,
+    poussé hors de la partie visible du champ par des espaces larges."""
+    plain = [without_accents(label) for label in load_labels()]
+    return [
+        label if label == simple else label + "\u2003" * 70 + simple
+        for label, simple in zip(load_labels(), plain, strict=True)
+    ]
+
+
 def page_link(row: Any) -> str:
     link = f"https://www.themoviedb.org/movie/{row.tmdb_id}?language=fr"
     return f'<a href="{link}" target="_blank" rel="noopener">{html.escape(row.title)}</a>'
@@ -176,8 +199,14 @@ def bars(values: pd.Series, texts: list[str], colors: str | list[str], height: i
 # Choix de la personne ---------------------------------------------------------------------
 
 
+def start_from(movie: int) -> None:
+    st.session_state["start"] = movie
+
+
 def like(movie: int) -> None:
-    st.session_state["liked"] = [*st.session_state["liked"], movie]
+    if movie not in st.session_state["liked"]:
+        st.session_state["liked"] = [*st.session_state["liked"], movie]
+    st.session_state["page"] = 0
 
 
 def hide(movie: int) -> None:
@@ -189,12 +218,17 @@ def next_page() -> None:
 
 
 def restore_from_address() -> None:
-    """Les films aimés sont dans l'adresse de la page : on peut la garder ou l'envoyer."""
+    """Les films choisis sont dans l'adresse de la page : on peut la garder ou l'envoyer."""
     if "liked" in st.session_state:
         return
     ids = load_recommender().movies["tmdb_id"]
-    asked = {int(x) for x in st.query_params.get("films", "").split("-")[:50] if x.isdecimal()}
-    st.session_state["liked"] = ids.index[ids.isin(asked)].tolist()
+
+    def read(name: str) -> list[int]:
+        asked = {int(x) for x in st.query_params.get(name, "").split("-")[:50] if x.isdecimal()}
+        return ids.index[ids.isin(asked)].tolist()
+
+    st.session_state["liked"] = read("films")
+    st.session_state["start"] = next(iter(read("film")), None)
 
 
 def main_reasons(because: dict[int, float]) -> str:
@@ -258,23 +292,17 @@ def poster(row: Any) -> None:
         st.html(f'<div class="noposter">{html.escape(row.title)}</div>')
 
 
-def buttons(movie: int, seen: bool) -> None:
-    st.button("J'aime", key=f"like-{movie}", on_click=like, args=(movie,), width="stretch")
-    if seen:
-        st.button("Déjà vu", key=f"hide-{movie}", on_click=hide, args=(movie,), width="stretch")
-
-
-def grid(movies: pd.DataFrame, clickable: bool = True) -> None:
-    with st.container(horizontal=True, gap="small"):
+def grid(movies: pd.DataFrame, action: str | None = None) -> None:
+    """Affiches. « action » est le bouton placé dessous : "start", "like" ou aucun."""
+    with st.container(key="cards"):
         for row in movies.itertuples():
-            with st.container(width=CARD_WIDTH, gap="small"):
+            with st.container(gap="small"):
                 poster(row)
                 if "because_second" in movies:
                     text = (
-                        f"Vous : {main_reasons(row.because)}<br>"
-                        f"L'autre : {main_reasons(row.because_second)}"
+                        f"Vous : {html.escape(main_reasons(row.because))}<br>"
+                        f"L'autre : {html.escape(main_reasons(row.because_second))}"
                     )
-                    text = "<br>".join(html.escape(part) for part in text.split("<br>"))
                 elif "because" in movies:
                     text = html.escape(f"Parce que vous aimez {main_reasons(row.because)}")
                 else:
@@ -284,8 +312,27 @@ def grid(movies: pd.DataFrame, clickable: bool = True) -> None:
                     f"<span>{row.year:.0f} · {duration(row.runtime_minutes)}</span>"
                     f"<span>{text}</span></div>"
                 )
-                if clickable:
-                    buttons(int(row.Index), "because" in movies)
+                movie = int(row.Index)
+                if action == "start":
+                    st.button(
+                        "Partir de ce film",
+                        key=f"start-{movie}",
+                        on_click=start_from,
+                        args=(movie,),
+                        width="stretch",
+                    )
+                elif action == "like":
+                    st.button(
+                        "J'aime", key=f"like-{movie}", on_click=like, args=(movie,), width="stretch"
+                    )
+                    if "because" in movies:
+                        st.button(
+                            "Déjà vu",
+                            key=f"hide-{movie}",
+                            on_click=hide,
+                            args=(movie,),
+                            width="stretch",
+                        )
 
 
 def lead(row: Any) -> None:
@@ -296,6 +343,10 @@ def lead(row: Any) -> None:
         f'<span>{html.escape(titles[movie])}</span><i style="width:{100 * share:.0f}%"></i>'
         for movie, share in ranked
     )
+    if len(ranked) > 1:
+        shares = f'<b>Ce qui le fait remonter</b><div class="share">{shares}</div>'
+    else:
+        shares = f"Parce que vous aimez {html.escape(main_reasons(row.because))}"
     with st.container(key="first"):
         left, right = st.columns([1, 3], gap="large")
         with left:
@@ -307,7 +358,7 @@ def lead(row: Any) -> None:
                 f"{html.escape(french(row.countries[:2], COUNTRIES))} · "
                 f"{html.escape(french(row.genres[:3], GENRES))}<br>"
                 f"De {html.escape(row.director)}</p>"
-                f'<b>Ce qui le fait remonter</b><div class="share">{shares}</div></div>'
+                f"{shares}</div>"
             )
             with st.container(horizontal=True):
                 movie = int(row.Index)
@@ -321,41 +372,104 @@ def lead(row: Any) -> None:
 # Pages ------------------------------------------------------------------------------------
 
 
-def advice_page() -> None:
+def home_page() -> None:
     recommender = load_recommender()
     movies = recommender.movies
     st.title("Quel film ce soir\u202f?")
-    liked = st.multiselect(
-        "Des films que vous aimez",
+    left, right = st.columns([4, 1], vertical_alignment="bottom")
+    movie = left.selectbox(
+        "Un film que vous aimez",
         list(movies.index),
-        key="liked",
-        format_func=load_labels().__getitem__,
+        index=None,
+        key="start",
+        format_func=load_search_labels().__getitem__,
         placeholder="Tapez un titre, en français ou en version originale",
     )
+    count = right.radio("Films conseillés", [5, GRID], horizontal=True, key="count")
+    if movie is None:
+        st.page_link(DISCOVER, label="Pas d'idée\u202f? Choisissez parmi des affiches")
+        return
+    near = recommender.recommend([movie], count=count)
+    if near.empty:
+        st.info("Aucun film proche trouvé. Essayez un autre titre.")
+        return
+    st.header(f"Ceux qui aiment {movies['title'][movie]} aiment aussi")
+    grid(near.drop(columns="because"), "start")
+    if st.button("Affiner avec d'autres films", type="primary", on_click=like, args=(movie,)):
+        st.switch_page(DISCOVER)
+    with st.expander("Pourquoi ces films\u202f?"):
+        links_chart(near)
+
+
+def links_chart(near: pd.DataFrame) -> None:
+    st.write(
+        "Plus un film est haut, plus son lien avec le vôtre est fort. "
+        "Le lien le plus fort n'est pas toujours celui du film le plus connu."
+    )
+    fig = go.Figure(
+        go.Scatter(
+            x=near["likes"],
+            y=100 * near["score"] / near["score"].max(),
+            mode="markers",
+            marker={"size": 15, "color": AMBER},
+            customdata=[html.escape(title) for title in near["title"]],
+            hovertemplate="%{customdata}<br>%{x:,.0f} personnes l'aiment<extra></extra>",
+        )
+    )
+    for title, likes, score in zip(near["title"], near["likes"], near["score"], strict=True):
+        if score >= near["score"].nlargest(5).min():
+            fig.add_annotation(
+                x=np.log10(likes),
+                y=100 * score / near["score"].max(),
+                text=html.escape(title),
+                showarrow=False,
+                yshift=17,
+            )
+    fig.update_xaxes(title="Personnes qui l'aiment (échelle logarithmique)", type="log")
+    fig.update_yaxes(title="Force du lien (100 = le plus fort)", range=[0, 115])
+    show(fig, 380)
+
+
+def discover_page() -> None:
+    recommender = load_recommender()
+    movies = recommender.movies
+    st.title("Découvrir")
+    st.write("Cliquez sur les films que vous aimez\u202f: chaque choix affine les conseils.")
+    if st.session_state["liked"]:
+        st.multiselect(
+            "Vos films", list(movies.index), key="liked", format_func=load_labels().__getitem__
+        )
+    liked = st.session_state["liked"]
+    allowed = filters()
+    page = st.session_state["page"]
     if not liked:
-        st.header("Ou cliquez sur ceux que vous aimez")
-        start = st.session_state["page"] * GRID % len(movies)
-        grid(movies.iloc[start : start + GRID])
+        choice = movies[allowed]
+        if choice.empty:
+            st.info("Aucun film ne correspond. Élargissez les réglages.")
+            return
+        first = page * GRID % len(choice)
+        grid(choice.iloc[first : first + GRID], "like")
         st.button("Voir d'autres films", on_click=next_page)
         return
-    allowed = filters()
-    advice = recommender.recommend(liked, allowed, GRID + 1)
+    wanted = GRID * (page + 1) + 1
+    advice = recommender.recommend(liked, allowed, wanted)
     if advice.empty:
         st.info("Aucun film ne correspond. Élargissez les réglages ou ajoutez un film aimé.")
         return
     lead(next(advice.head(1).itertuples()))
-    if len(liked) < 3:
-        st.caption("Ajoutez deux ou trois films pour des conseils plus précis.")
     if len(advice) > 1:
         st.header("Et aussi")
-        grid(advice.iloc[1:])
-    table = advice[["title", "original_title", "year", "director", "runtime_minutes"]]
-    st.download_button(
-        "Garder cette liste (CSV)",
-        table.to_csv(index=False).encode("utf-8-sig"),
-        "films_a_voir.csv",
-        "text/csv",
-    )
+        grid(advice.iloc[1:], "like")
+    with st.container(horizontal=True):
+        if len(advice) == wanted:
+            st.button("Voir plus de films", on_click=next_page)
+        table = advice[["title", "original_title", "year", "director", "runtime_minutes"]]
+        st.download_button(
+            "Garder cette liste (CSV)",
+            table.to_csv(index=False).encode("utf-8-sig"),
+            "films_a_voir.csv",
+            "text/csv",
+        )
 
 
 def couple_page() -> None:
@@ -393,53 +507,7 @@ def couple_page() -> None:
         st.info("Aucun film ne relie vos deux listes. Ajoutez d'autres films ou élargissez.")
         return
     st.header("À voir ensemble")
-    grid(advice, clickable=False)
-
-
-def similar_page() -> None:
-    recommender = load_recommender()
-    movies = recommender.movies
-    st.title("Autour d'un film")
-    movie = st.selectbox(
-        "Film de départ", list(movies.index), key="center", format_func=load_labels().__getitem__
-    )
-    row = movies.loc[movie]
-    rank = int(movie) + 1
-    facts(
-        (number(row["likes"]), "personnes l'ont noté 4 étoiles ou plus"),
-        (f"n° {number(rank)}", f"sur {number(len(movies))} films, du plus au moins aimé"),
-        (duration(row["runtime_minutes"]), f"{row['year']:.0f}, de {html.escape(row['director'])}"),
-    )
-    near = recommender.recommend([movie], count=GRID)
-    if near.empty:
-        st.info("Aucun film proche trouvé.")
-        return
-    st.header("Ceux qui l'aiment aiment aussi")
-    grid(near.drop(columns="because"), clickable=False)
-
-    st.header("Le lien le plus fort n'est pas le film le plus connu")
-    fig = go.Figure(
-        go.Scatter(
-            x=near["likes"],
-            y=100 * near["score"] / near["score"].max(),
-            mode="markers",
-            marker={"size": 15, "color": AMBER},
-            customdata=[html.escape(title) for title in near["title"]],
-            hovertemplate="%{customdata}<br>%{x:,.0f} personnes l'aiment<extra></extra>",
-        )
-    )
-    for title, likes, score in zip(near["title"], near["likes"], near["score"], strict=True):
-        if score >= near["score"].nlargest(5).min():
-            fig.add_annotation(
-                x=np.log10(likes),
-                y=100 * score / near["score"].max(),
-                text=html.escape(title),
-                showarrow=False,
-                yshift=17,
-            )
-    fig.update_xaxes(title="Personnes qui l'aiment (échelle logarithmique)", type="log")
-    fig.update_yaxes(title="Force du lien (100 = le plus fort)", range=[0, 115])
-    show(fig, 380)
+    grid(advice)
 
 
 def catalogue_page() -> None:
@@ -579,10 +647,11 @@ def reliability_page() -> None:
     )
 
 
+DISCOVER = st.Page(discover_page, title="Découvrir", url_path="decouvrir")
 PAGES = [
-    st.Page(advice_page, title="Ce soir", default=True),
+    st.Page(home_page, title="Ce soir", default=True),
+    DISCOVER,
     st.Page(couple_page, title="Pour deux", url_path="deux"),
-    st.Page(similar_page, title="Autour d'un film", url_path="film"),
     st.Page(catalogue_page, title="Le catalogue", url_path="catalogue"),
     st.Page(reliability_page, title="Fiabilité", url_path="fiabilite"),
 ]
@@ -600,11 +669,16 @@ def prepare() -> None:
 
 def remember() -> None:
     ids = load_recommender().movies["tmdb_id"]
-    liked = "-".join(str(ids[movie]) for movie in st.session_state["liked"])
-    if liked:
-        st.query_params["films"] = liked
-    elif "films" in st.query_params:
-        del st.query_params["films"]
+    start = st.session_state["start"]
+    chosen = {
+        "film": "" if start is None else str(ids[start]),
+        "films": "-".join(str(ids[movie]) for movie in st.session_state["liked"]),
+    }
+    for name, value in chosen.items():
+        if value:
+            st.query_params[name] = value
+        elif name in st.query_params:
+            del st.query_params[name]
 
 
 def main() -> None:

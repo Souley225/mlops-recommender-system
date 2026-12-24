@@ -1,14 +1,14 @@
 # Quel film ce soir ?
 
-Donnez quelques films que vous aimez, l'application en propose d'autres et explique chaque conseil. Elle connaît 10 161 films, de 1911 à 2026.
+Tapez un film que vous aimez, l'application en propose 5 ou 10 autres. Pour des conseils plus précis, cliquez sur d'autres films qui vous plaisent. Elle connaît 10 161 films, de 1911 à 2026.
 
 **[Tester la démo](https://huggingface.co/spaces/sallsou/mlops-recommender-system)** (le premier chargement peut prendre une minute si le Space est en veille)
 
 | Page | Contenu |
 | --- | --- |
-| Ce soir | conseils selon vos films, le temps dont vous disposez, le genre, le pays et l'époque |
+| Ce soir | un film que vous aimez, puis 5 ou 10 conseils |
+| Découvrir | des affiches à aimer d'un clic, et des conseils qui s'affinent ; réglages de durée, de genre, de pays et d'époque |
 | Pour deux | films qui conviennent à deux personnes |
-| Autour d'un film | films aimés par le même public |
 | Le catalogue | décennies, pays, genres et recherche |
 | Fiabilité | résultats du test |
 

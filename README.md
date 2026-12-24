@@ -9,7 +9,7 @@ Tapez un film que vous aimez, l'application en propose 5 ou 10 autres. Pour des 
 | Ce soir | un film que vous aimez, puis 5 ou 10 conseils |
 | Découvrir | des affiches à aimer d'un clic, et des conseils qui s'affinent ; réglages de durée, de genre, de pays et d'époque |
 | Pour deux | films qui conviennent à deux personnes |
-| Le catalogue | décennies, pays, genres et recherche |
+| Le catalogue | recherche par titre, cinéaste, genre et pays, et le catalogue en chiffres |
 | Le projet | résultats du test, modèle, chaîne de mise en ligne et sources |
 
 Vos films sont gardés dans l'adresse de la page : on peut la mettre en favori ou l'envoyer.

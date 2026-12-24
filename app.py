@@ -83,7 +83,9 @@ h2 {{font-size:2rem!important; font-weight:700!important; padding-top:2.2rem!imp
 .st-key-cards > * > [data-testid=stVerticalBlock] {{height:100%}}
 .st-key-cards [data-testid=stElementContainer]:has(.film) {{flex-grow:1}}
 [data-testid=stBaseButton-primary] {{color:#15110F}}
-@media (max-width:760px) {{.st-key-cards {{grid-template-columns:repeat(2,minmax(0,1fr))}}}}
+@media (max-width:768px) {{.st-key-cards {{grid-template-columns:repeat(3,minmax(0,1fr))}}}}
+@media (max-width:540px) {{.st-key-cards {{grid-template-columns:repeat(2,minmax(0,1fr))}}}}
+[data-testid=stElementToolbar] {{display:none}}
 .noposter {{aspect-ratio:2/3; background:#251E1A; display:grid; place-items:center;
   padding:.6rem; text-align:center; color:{MUTED}}}
 .st-key-first {{background:linear-gradient(100deg,#2B221D 30%,#15110F); padding:1.3rem;
@@ -103,16 +105,61 @@ h2 {{font-size:2rem!important; font-weight:700!important; padding-top:2.2rem!imp
 .steps dt {{font-weight:700}}
 @media (max-width:760px) {{.steps {{grid-template-columns:1fr}}
   .steps dt {{padding-bottom:0}} .steps dd {{border:0; padding-top:.2rem}}}}
-.st-key-profile {{position:fixed; top:.6rem; right:3.6rem; width:auto; z-index:999991}}
+.st-key-profile {{position:fixed; top:.6rem; right:1.2rem; width:auto; z-index:999991}}
 .st-key-profile button {{width:2.5rem; height:2.5rem; min-height:0; padding:0; border-radius:50%;
   background:{AMBER}!important; color:#15110F!important; border:0}}
 .st-key-profile button p {{font-weight:700; font-size:.9rem}}
 .st-key-profile button > div > div + div {{display:none}}
+[role=radiogroup] {{gap:.4rem!important}}
+[role=radiogroup] label {{border:1px solid {RULE}; border-radius:2rem;
+  padding:.45rem 1rem; margin:0}}
+[role=radiogroup] label > div:first-child {{display:none}}
+[role=radiogroup] label > div:last-child {{margin:0; padding:0}}
+[data-baseweb=tag], [data-baseweb=tag] span {{color:#15110F!important}}
+[role=radiogroup] label:has(input:checked) {{background:{AMBER}; border-color:{AMBER}}}
+[role=radiogroup] label:has(input:checked) p {{color:#15110F; font-weight:700}}
+[role=radiogroup] label:has(input:focus-visible) {{outline:2px solid {INK}; outline-offset:2px}}
+[data-testid=stAlertContainer] {{background:#251E1A; color:{INK}}}
+.st-key-tabs {{display:none}}
 .profile a {{display:flex; align-items:center; gap:.7rem; padding:.55rem 0; color:{INK};
   text-decoration:none}}
 .profile a:hover {{color:{AMBER}}}
 .profile a i {{width:1.25rem; height:1.25rem; background:currentColor}}
 .profile span {{display:block; color:{MUTED}; font-size:.86rem; margin-bottom:.5rem}}
+/* Téléphone et petite tablette : onglets en bas, à portée de pouce. */
+@media (max-width:768px) {{
+  [data-testid=stHeader] {{display:none}}
+  .block-container {{padding:1rem 1rem 7rem}}
+  .st-key-profile {{position:absolute; top:.7rem; right:1rem}}
+  h1 {{font-size:2.2rem!important; padding:.5rem 3.4rem .6rem 0!important}}
+  [role=radiogroup] label {{padding:.45rem .8rem}}
+  .st-key-choices [data-testid=stHorizontalBlock] {{flex-wrap:nowrap}}
+  .st-key-choices [data-testid=stColumn] {{min-width:0}}
+  .share {{grid-template-columns:1fr; gap:.25rem}}
+  h2 {{font-size:1.6rem!important; padding-top:1.2rem!important}}
+  .facts {{gap:.8rem 1.8rem}}
+  .facts b {{font-size:1.9rem}}
+  [data-testid=stSidebar] {{display:none}}
+  .stButton button, .stDownloadButton button, .stLinkButton a, .stPopover button,
+  [role=radiogroup] label, [role=tab], .profile a {{min-height:2.75rem}}
+  .st-key-profile .stPopover button {{width:2.75rem; height:2.75rem}}
+  .st-key-first {{padding:.9rem}}
+  .st-key-first [data-testid=stHorizontalBlock] {{flex-wrap:nowrap; gap:1rem}}
+  .st-key-first [data-testid=stColumn] {{min-width:0}}
+  .st-key-first [data-testid=stColumn]:first-child {{flex:0 0 34%}}
+  .st-key-first [data-testid=stColumn] [data-testid=stHorizontalBlock] {{flex-wrap:wrap; gap:.5rem}}
+  .lead h3 {{font-size:1.8rem}}
+  .lead p {{font-size:.95rem}}
+  .st-key-tabs {{display:flex; flex-flow:row nowrap; gap:0; position:fixed; left:0; right:0;
+    bottom:0; width:100%; z-index:999990; background:#1C1613; border-top:1px solid {RULE};
+    box-shadow:0 4px #1C1613;
+    padding:.25rem .25rem calc(.25rem + env(safe-area-inset-bottom))}}
+  .st-key-tabs > * {{flex:1 1 0; min-width:0; width:auto!important}}
+  .st-key-tabs a {{flex-direction:column; justify-content:center; gap:.1rem; min-height:3.2rem;
+    padding:.2rem 0; background:none!important; width:100%}}
+  .st-key-tabs a p {{font-size:.75rem; color:{MUTED}}}
+  .st-key-tabs a span {{color:{MUTED}}}
+}}
 </style>"""
 
 
@@ -220,14 +267,20 @@ def bars(values: pd.Series, texts: list[str], colors: str | list[str], height: i
 # Choix de la personne ---------------------------------------------------------------------
 
 
+def back_to_top() -> None:
+    st.session_state["top"] = st.session_state.get("top", 0) + 1
+
+
 def start_from(movie: int) -> None:
     st.session_state["start"] = movie
+    back_to_top()
 
 
 def like(movie: int) -> None:
     if movie not in st.session_state["liked"]:
         st.session_state["liked"] = [*st.session_state["liked"], movie]
     st.session_state["page"] = 0
+    back_to_top()
 
 
 def hide(movie: int) -> None:
@@ -236,6 +289,8 @@ def hide(movie: int) -> None:
 
 def next_page() -> None:
     st.session_state["page"] += 1
+    if not st.session_state["liked"]:
+        back_to_top()
 
 
 def restore_from_address() -> None:
@@ -344,12 +399,18 @@ def grid(movies: pd.DataFrame, action: str | None = None) -> None:
                     )
                 elif action == "like":
                     st.button(
-                        "J'aime", key=f"like-{movie}", on_click=like, args=(movie,), width="stretch"
+                        "J'aime",
+                        key=f"like-{movie}",
+                        icon=":material/favorite:",
+                        on_click=like,
+                        args=(movie,),
+                        width="stretch",
                     )
                     if "because" in movies:
                         st.button(
                             "Déjà vu",
                             key=f"hide-{movie}",
+                            type="tertiary",
                             on_click=hide,
                             args=(movie,),
                             width="stretch",
@@ -383,7 +444,13 @@ def lead(row: Any) -> None:
             )
             with st.container(horizontal=True):
                 movie = int(row.Index)
-                st.button("J'aime", key=f"like-{movie}", on_click=like, args=(movie,))
+                st.button(
+                    "J'aime",
+                    key=f"like-{movie}",
+                    icon=":material/favorite:",
+                    on_click=like,
+                    args=(movie,),
+                )
                 st.button("Déjà vu", key=f"hide-{movie}", on_click=hide, args=(movie,))
                 st.link_button(
                     "Voir la fiche", f"https://www.themoviedb.org/movie/{row.tmdb_id}?language=fr"
@@ -404,11 +471,11 @@ def home_page() -> None:
         index=None,
         key="start",
         format_func=load_search_labels().__getitem__,
-        placeholder="Tapez un titre, en français ou en version originale",
+        placeholder="Tapez un titre de film",
     )
     count = right.radio("Films conseillés", [5, GRID], horizontal=True, key="count")
     if movie is None:
-        st.page_link(DISCOVER, label="Pas d'idée\u202f? Choisissez parmi des affiches")
+        st.page_link(DISCOVER, label="Pas d'idée\u202f? Voir des affiches")
         return
     near = recommender.recommend([movie], count=count)
     if near.empty:
@@ -532,9 +599,64 @@ def couple_page() -> None:
 
 
 def catalogue_page() -> None:
+    st.title("Le catalogue")
+    browse, figures = st.tabs(["Parcourir", "En chiffres"])
+    with browse:
+        browse_movies()
+    with figures:
+        catalogue_figures()
+
+
+def browse_movies() -> None:
+    movies = load_recommender().movies
+    who = st.text_input("Titre ou cinéaste", max_chars=80, on_change=first_results)
+    with st.container(key="choices"):
+        a, b = st.columns(2)
+    genre = a.selectbox(
+        "Genre",
+        list(GENRES),
+        index=None,
+        format_func=GENRES.__getitem__,
+        placeholder="Tous",
+        on_change=first_results,
+    )
+    country = b.selectbox(
+        "Pays",
+        list(COUNTRIES),
+        index=None,
+        format_func=COUNTRIES.__getitem__,
+        placeholder="Tous",
+        on_change=first_results,
+    )
+    found = movies
+    if genre:
+        found = found[found["genres"].map(lambda names: genre in names)]
+    if country:
+        found = found[found["countries"].map(lambda names: country in names)]
+    if who:
+        text = found["title"] + "|" + found["original_title"] + "|" + found["director"]
+        found = found[
+            text.map(without_accents).str.contains(without_accents(who), case=False, regex=False)
+        ]
+    st.write(f"{number(len(found))} film{'s' if len(found) > 1 else ''}, les plus aimés d'abord")
+    shown = st.session_state.setdefault("shown", GRID)
+    grid(found.head(shown))
+    if len(found) > shown:
+        st.button("Voir plus de films", on_click=more_results)
+
+
+def first_results() -> None:
+    st.session_state["shown"] = GRID
+
+
+def more_results() -> None:
+    st.session_state["shown"] += GRID
+
+
+def catalogue_figures() -> None:
     movies = load_recommender().movies
     top = movies["likes"].head(POPULAR).sum() / movies["likes"].sum()
-    st.title(f"{number(POPULAR)} films font {percent(top)} des coups de cœur")
+    st.header(f"{number(POPULAR)} films font {percent(top)} des coups de cœur")
     facts(
         (number(len(movies)), "films dans le catalogue"),
         (number(movies["likes"].sum()), "notes de 4 étoiles ou plus"),
@@ -573,7 +695,8 @@ def catalogue_page() -> None:
             x=order,
             y=shares.index,
             texttemplate="%{z:.0f}",
-            colorscale=[[0, "#1E1815"], [1, AMBER]],
+            colorscale=[[0, "#1E1815"], [1, "#8F5F10"]],
+            textfont={"color": INK},
             zmax=45,
             zmin=0,
             showscale=False,
@@ -586,52 +709,6 @@ def catalogue_page() -> None:
     fig.update_xaxes(type="category", showgrid=False, side="top")
     show(fig, 560)
     st.caption("De haut en bas : du genre qui a le plus progressé à celui qui a le plus reculé.")
-
-    st.header("Parcourir")
-    a, b, c = st.columns(3)
-    genre = a.selectbox(
-        "Genre", list(GENRES), index=None, format_func=GENRES.__getitem__, placeholder="Tous"
-    )
-    country = b.selectbox(
-        "Pays", list(COUNTRIES), index=None, format_func=COUNTRIES.__getitem__, placeholder="Tous"
-    )
-    who = c.text_input("Titre ou cinéaste", max_chars=80)
-    found = movies
-    if genre:
-        found = found[found["genres"].map(lambda names: genre in names)]
-    if country:
-        found = found[found["countries"].map(lambda names: country in names)]
-    if who:
-        text = found["title"] + "|" + found["original_title"] + "|" + found["director"]
-        found = found[text.str.contains(who, case=False, regex=False)]
-    st.write(f"{number(len(found))} film{'s' if len(found) > 1 else ''}")
-    st.dataframe(
-        pd.DataFrame(
-            {
-                "Affiche": ("https://image.tmdb.org/t/p/w92" + found["poster"]),
-                "Titre": found["title"],
-                "Année": found["year"].astype(int),
-                "De": found["director"],
-                "Durée": found["runtime_minutes"],
-                "Genres": found["genres"].map(lambda names: french(names, GENRES)),
-                "Aimé par": found["likes"],
-            }
-        ).head(300),
-        hide_index=True,
-        width="stretch",
-        height=460,
-        row_height=70,
-        column_config={
-            "Affiche": st.column_config.ImageColumn(width="small"),
-            "Année": st.column_config.NumberColumn(format="%d"),
-            "Durée": st.column_config.NumberColumn(format="%d min"),
-            "Aimé par": st.column_config.ProgressColumn(
-                format="%d", min_value=0, max_value=int(movies["likes"].max())
-            ),
-        },
-    )
-    if len(found) > 300:
-        st.caption("Les 300 plus aimés sont affichés.")
 
 
 def project_page() -> None:
@@ -733,13 +810,34 @@ def profile_menu() -> None:
 
 
 DISCOVER = st.Page(discover_page, title="Découvrir", url_path="decouvrir")
-PAGES = [
-    st.Page(home_page, title="Ce soir", default=True),
-    DISCOVER,
-    st.Page(couple_page, title="Pour deux", url_path="deux"),
-    st.Page(catalogue_page, title="Le catalogue", url_path="catalogue"),
-    st.Page(project_page, title="Le projet", url_path="projet"),
-]
+# Page, puis nom court et icône pour les onglets du téléphone.
+PAGES = {
+    st.Page(home_page, title="Ce soir", default=True): ("Ce soir", "home"),
+    DISCOVER: ("Découvrir", "explore"),
+    st.Page(couple_page, title="Pour deux", url_path="deux"): ("Pour deux", "group"),
+    st.Page(catalogue_page, title="Le catalogue", url_path="catalogue"): ("Catalogue", "movie"),
+    st.Page(project_page, title="Le projet", url_path="projet"): ("Projet", "info"),
+}
+
+
+def phone_tabs(current: Any) -> None:
+    with st.container(key="tabs"):
+        for page, (name, icon) in PAGES.items():
+            st.page_link(page, label=name, icon=f":material/{icon}:")
+    for place, page in enumerate(PAGES, start=1):
+        if page is current:
+            active = f".st-key-tabs > :nth-child({place}) a"
+            st.html(f"<style>{active} p, {active} span {{color:{AMBER}}}</style>")
+
+
+def scroll_to_top() -> None:
+    """Après un choix, les nouveaux conseils sont en haut de la page."""
+    if times := st.session_state.get("top"):
+        st.html(
+            f"<script>/* {times} */document.querySelector('[data-testid=stMain]')"
+            ".scrollTo({top: 0})</script>",
+            unsafe_allow_javascript=True,
+        )
 
 
 def prepare() -> None:
@@ -770,10 +868,12 @@ def main() -> None:
     st.set_page_config(page_title="Quel film ce soir ?", page_icon="🎬", layout="wide")
     st.html(STYLE)
     prepare()
-    page = st.navigation(PAGES, position="top")
+    page = st.navigation(list(PAGES), position="top")
     remember()
     profile_menu()
     page.run()
+    phone_tabs(page)
+    scroll_to_top()
 
 
 main()
